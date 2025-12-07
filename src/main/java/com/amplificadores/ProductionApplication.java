@@ -1,0 +1,83 @@
+package com.amplificadores;
+
+import com.amplificadores.handler.NotificarFaltaMaterialHandler;
+import com.amplificadores.handler.VerificarDisponibilidadeHandler;
+import io.camunda.zeebe.client.ZeebeClient;
+import io.camunda.zeebe.client.api.worker.JobWorker;
+import io.camunda.zeebe.client.impl.oauth.OAuthCredentialsProvider;
+import io.camunda.zeebe.client.impl.oauth.OAuthCredentialsProviderBuilder;
+
+import java.time.Duration;
+import java.util.Scanner;
+
+public class ProductionApplication {
+    private static final String ZEEBE_ADDRESS = "dfdb8d36-5bf6-4b20-be42-8205ce0805f0.bru-2.zeebe.camunda.io:443";
+    private static final String ZEEBE_CLIENT_ID = "xXRYsnLq6WXSNEAGZcnv8Unw_dO3EyDl";
+    private static final String ZEEBE_CLIENT_SECRET = "XYRc4jYEf2Aqb9FhiG1uDOrmlJMdzwvhIP9TsQyeQVC3aI~PeDX3EE_mhbQkbdz7";
+    private static final String ZEEBE_AUTHORIZATION_SERVER_URL = "https://login.cloud.camunda.io/oauth/token";
+    private static final String ZEEBE_TOKEN_AUDIENCE = "zeebe.camunda.io";
+
+    public static void main(String[] args) {
+        System.out.println("========================================");
+        System.out.println("Camunda Workers - Produção de Amplificadores");
+        System.out.println("========================================\n");
+
+        final OAuthCredentialsProvider credentialsProvider =
+                new OAuthCredentialsProviderBuilder()
+                        .authorizationServerUrl(ZEEBE_AUTHORIZATION_SERVER_URL)
+                        .audience(ZEEBE_TOKEN_AUDIENCE)
+                        .clientId(ZEEBE_CLIENT_ID)
+                        .clientSecret(ZEEBE_CLIENT_SECRET)
+                        .build();
+
+        try {
+            System.out.println("Conectando ao Camunda Cloud...");
+            final ZeebeClient client =
+                    ZeebeClient.newClientBuilder()
+                            .gatewayAddress(ZEEBE_ADDRESS)
+                            .credentialsProvider(credentialsProvider)
+                            .build();
+
+            System.out.println("✓ Conectado com sucesso!\n");
+
+            System.out.println("Registando workers...");
+
+            // Worker 1: Notificar Falta de Material
+            final JobWorker notificarFaltaMaterialWorker =
+                    client.newWorker()
+                            .jobType("notificar-falta-material")
+                            .handler(new NotificarFaltaMaterialHandler())
+                            .timeout(Duration.ofSeconds(10).toMillis())
+                            .name("notificar-falta-material-worker")
+                            .open();
+            System.out.println("✓ Worker 'notificar-falta-material' registado!");
+
+            // Worker 2: Verificar Disponibilidade
+            final JobWorker verificarDisponibilidadeWorker =
+                    client.newWorker()
+                            .jobType("verificar-disponibilidade-componentes")
+                            .handler(new VerificarDisponibilidadeHandler())
+                            .timeout(Duration.ofSeconds(10).toMillis())
+                            .name("verificar-disponibilidade-worker")
+                            .open();
+            System.out.println("✓ Worker 'verificar-disponibilidade-componentes' registado!");
+
+            System.out.println("\n========================================");
+            System.out.println("Workers ativos e aguardando jobs...");
+            System.out.println("Pressiona ENTER para parar");
+            System.out.println("========================================\n");
+
+            new Scanner(System.in).nextLine();
+
+            System.out.println("\nEncerrando workers...");
+            notificarFaltaMaterialWorker.close();
+            verificarDisponibilidadeWorker.close();
+            client.close();
+            System.out.println("Aplicação terminada.");
+
+        } catch (Exception e) {
+            System.err.println("Erro ao conectar ao Camunda Cloud:");
+            e.printStackTrace();
+        }
+    }
+}
