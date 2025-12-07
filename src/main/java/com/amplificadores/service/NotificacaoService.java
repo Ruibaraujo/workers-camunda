@@ -28,4 +28,18 @@ public class NotificacaoService {
 
         return pedidoReposicaoId;
     }
+
+    public void notificarSubstituicaoPCB(String numeroSerie, String pcbAnterior, String pcbNova) {
+        System.out.println("[NOTIFICACAO] Enviando alerta de substituição de PCB...");
+        System.out.println("[NOTIFICACAO] Amplificador: " + numeroSerie);
+        System.out.println("[NOTIFICACAO] PCB descartada: " + pcbAnterior);
+        System.out.println("[NOTIFICACAO] PCB nova: " + pcbNova);
+        System.out.println("[NOTIFICACAO] Destinatários: Armazém, Supervisor Produção, Controlo Qualidade");
+
+        // Em produção real:
+        // - Enviaria email automático para equipa
+        // - Criaria notificação no dashboard MES
+        // - Atualizaria status no sistema de tracking
+        // - Registaria log de auditoria
+    }
 }
