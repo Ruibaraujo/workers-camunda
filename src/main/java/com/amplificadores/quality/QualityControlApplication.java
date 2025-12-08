@@ -90,6 +90,16 @@ public class QualityControlApplication {
                             .open();
             System.out.println("✓ Worker 'service_arquivo_doc' registado!");
 
+            // Worker 6: Enviar Notificação CQ Concluído (End Event)
+            final JobWorker notificarConclusaoWorker =
+                    client.newWorker()
+                            .jobType("enviar-notificacao-cq-concluido")
+                            .handler(new EnviarNotificacaoCQConcluidoHandler(client))
+                            .timeout(Duration.ofSeconds(10).toMillis())
+                            .name("enviar-notificacao-cq-concluido-worker")
+                            .open();
+            System.out.println("✓ Worker 'enviar-notificacao-cq-concluido' registado!");
+
             System.out.println("\n========================================");
             System.out.println("Workers de CQ ativos e aguardando jobs...");
             System.out.println("Pressiona ENTER para parar");
@@ -104,6 +114,7 @@ public class QualityControlApplication {
             registarQMSWorker.close();
             gerarRelatorioWorker.close();
             arquivarDocWorker.close();
+            notificarConclusaoWorker.close();
             client.close();
 
             System.out.println("Aplicação de Controlo de Qualidade terminada.");
