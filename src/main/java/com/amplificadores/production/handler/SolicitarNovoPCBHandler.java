@@ -1,8 +1,8 @@
-package com.amplificadores.handler;
+package com.amplificadores.production.handler;
 
-import com.amplificadores.service.ArmazemService;
-import com.amplificadores.service.InventarioService;
-import com.amplificadores.service.NotificacaoService;
+import com.amplificadores.production.service.ArmazemService;
+import com.amplificadores.production.service.InventarioService;
+import com.amplificadores.production.service.NotificacaoService;
 import io.camunda.zeebe.client.api.response.ActivatedJob;
 import io.camunda.zeebe.client.api.worker.JobClient;
 import io.camunda.zeebe.client.api.worker.JobHandler;

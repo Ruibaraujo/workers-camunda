@@ -1,6 +1,6 @@
-package com.amplificadores;
+package com.amplificadores.production;
 
-import com.amplificadores.handler.*;
+import com.amplificadores.production.handler.*;
 import io.camunda.zeebe.client.ZeebeClient;
 import io.camunda.zeebe.client.api.worker.JobWorker;
 import io.camunda.zeebe.client.impl.oauth.OAuthCredentialsProvider;

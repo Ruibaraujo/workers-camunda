@@ -1,4 +1,4 @@
-package com.amplificadores.messages;
+package com.amplificadores.production.messages;
 
 import io.camunda.zeebe.client.ZeebeClient;
 import io.camunda.zeebe.client.impl.oauth.OAuthCredentialsProvider;
@@ -8,8 +8,7 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.Scanner;
 
-public class PublicarMensagemArmazem {
-    // Mesmas configurações do Camunda Cloud
+public class PublicarMensagemEngenharia {
     private static final String ZEEBE_ADDRESS = "dfdb8d36-5bf6-4b20-be42-8205ce0805f0.bru-2.zeebe.camunda.io:443";
     private static final String ZEEBE_CLIENT_ID = "xXRYsnLq6WXSNEAGZcnv8Unw_dO3EyDl";
     private static final String ZEEBE_CLIENT_SECRET = "XYRc4jYEf2Aqb9FhiG1uDOrmlJMdzwvhIP9TsQyeQVC3aI~PeDX3EE_mhbQkbdz7";
@@ -18,12 +17,11 @@ public class PublicarMensagemArmazem {
 
     public static void main(String[] args) {
         System.out.println("========================================");
-        System.out.println("SIMULADOR DE REPOSIÇÃO DE STOCK - ARMAZÉM");
+        System.out.println("SIMULADOR DE RESOLUÇÃO - ENGENHARIA");
         System.out.println("========================================\n");
 
         Scanner scanner = new Scanner(System.in);
 
-        // Solicitar número de série
         System.out.print("Número de Série do amplificador (ex: AMP-1234-1234): ");
         String numeroSerie = scanner.nextLine().trim();
 
@@ -34,7 +32,6 @@ public class PublicarMensagemArmazem {
 
         System.out.println("\nConectando ao Camunda Cloud...");
 
-        // Configurar credenciais OAuth
         final OAuthCredentialsProvider credentialsProvider =
                 new OAuthCredentialsProviderBuilder()
                         .authorizationServerUrl(ZEEBE_AUTHORIZATION_SERVER_URL)
@@ -44,7 +41,6 @@ public class PublicarMensagemArmazem {
                         .build();
 
         try {
-            // Criar cliente Zeebe
             final ZeebeClient client =
                     ZeebeClient.newClientBuilder()
                             .gatewayAddress(ZEEBE_ADDRESS)
@@ -53,25 +49,25 @@ public class PublicarMensagemArmazem {
 
             System.out.println("✓ Conectado com sucesso!\n");
 
-            // Preparar variáveis da mensagem
             Map<String, Object> variables = new HashMap<>();
-            variables.put("stockAtualizado", true);
+            variables.put("firmwareCorrigidoPorEngenharia", true);
+            variables.put("resolvidoPor", "Engenharia - João Silva");
+            variables.put("acaoTomada", "Substituído chip DSP defeituoso e reinstalado firmware");
 
-            System.out.println("Publicando mensagem de reposição de stock...");
-            System.out.println("  - Message Name: MensagemMateriaisRepostos");
+            System.out.println("Publicando mensagem de resolução...");
+            System.out.println("  - Message Name: MensagemEngenhariaResolvida");
             System.out.println("  - Correlation Key: " + numeroSerie);
-            System.out.println("  - Variables: stockAtualizado = true\n");
+            System.out.println("  - Variables: firmwareCorrigidoPorEngenharia = true\n");
 
-            // Publicar mensagem
             client.newPublishMessageCommand()
-                    .messageName("MensagemMateriaisRepostos")
+                    .messageName("MensagemEngenhariaResolvida")
                     .correlationKey(numeroSerie)
                     .variables(variables)
                     .send()
                     .join();
 
             System.out.println("========================================");
-            System.out.println("✓ STOCK REPOSTO COM SUCESSO!");
+            System.out.println("✓ PROBLEMA RESOLVIDO PELA ENGENHARIA!");
             System.out.println("========================================");
             System.out.println("\nMensagem publicada ao Camunda.");
             System.out.println("O processo de produção deve continuar automaticamente.\n");

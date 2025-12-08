@@ -1,4 +1,4 @@
-package com.amplificadores.service;
+package com.amplificadores.production.service;
 
 import java.util.Map;
 

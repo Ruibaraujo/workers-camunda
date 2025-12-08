@@ -1,6 +1,6 @@
-package com.amplificadores.handler;
+package com.amplificadores.production.handler;
 
-import com.amplificadores.service.StockService;
+import com.amplificadores.production.service.StockService;
 import io.camunda.zeebe.client.api.response.ActivatedJob;
 import io.camunda.zeebe.client.api.worker.JobClient;
 import io.camunda.zeebe.client.api.worker.JobHandler;
