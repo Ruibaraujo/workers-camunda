@@ -125,6 +125,16 @@ public class ProductionApplication {
                             .open();
             System.out.println("✓ Worker 'solicitar-novo-pcb' registado!");
 
+            // Worker 9: Enviar Mensagem para Controlo de Qualidade (NOVO!)
+            final JobWorker enviarMensagemCQWorker =
+                    client.newWorker()
+                            .jobType("enviar-mensagem-cq")
+                            .handler(new EnviarMensagemCQHandler(client))
+                            .timeout(Duration.ofSeconds(10).toMillis())
+                            .name("enviar-mensagem-cq-worker")
+                            .open();
+            System.out.println("✓ Worker 'enviar-mensagem-cq' registado!");
+
             new Scanner(System.in).nextLine();
 
             System.out.println("\nA encerrar workers...");
@@ -137,6 +147,7 @@ public class ProductionApplication {
             atualizarEstadoWorker.close();
             gerarRelatorioWorker.close();
             solicitarNovoPCBWorker.close();
+            enviarMensagemCQWorker.close();
             client.close();
 
             System.out.println("Aplicação terminada.");
