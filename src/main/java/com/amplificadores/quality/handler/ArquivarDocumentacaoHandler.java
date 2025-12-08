@@ -21,15 +21,30 @@ public class ArquivarDocumentacaoHandler implements JobHandler {
         final String numeroSerie = (String) inputVariables.getOrDefault("numeroSerie", "SERIE-DESCONHECIDA");
         final String modelo = (String) inputVariables.getOrDefault("modelo", "MODELO-DESCONHECIDO");
         final String idOrdemProducao = (String) inputVariables.getOrDefault("idOrdemProducao", "OP-DESCONHECIDA");
-        final String decisaoFinal = (String) inputVariables.getOrDefault("decisaoFinal", "PENDENTE");
         final String urlRelatorioFinal = (String) inputVariables.getOrDefault("url_relatorio_final", "");
+
+        // Ler decisão final da DMN - pode ser Map ou String
+        String decisaoFinal = "PENDENTE";
+        String motivoRejeicao = null;
+
+        Object decisaoObj = inputVariables.get("decisaoFinal");
+        if (decisaoObj instanceof Map) {
+            @SuppressWarnings("unchecked")
+            Map<String, Object> decisaoMap = (Map<String, Object>) decisaoObj;
+            decisaoFinal = (String) decisaoMap.getOrDefault("decisaoFinal", "PENDENTE");
+            motivoRejeicao = (String) decisaoMap.get("motivoRejeicao");
+        } else if (decisaoObj instanceof String) {
+            // Caso a variável já seja String diretamente (fallback)
+            decisaoFinal = (String) decisaoObj;
+        }
 
         System.out.println("\n[WORKER CQ] Arquivando documentação de CQ...");
         System.out.println("[WORKER CQ] Job Key: " + job.getKey());
-        System.out.println("[WORKER CQ] Process Instance Key: " + job.getProcessInstanceKey());
         System.out.println("[WORKER CQ] Número de Série: " + numeroSerie);
         System.out.println("[WORKER CQ] Decisão Final: " + decisaoFinal);
-        System.out.println("[WORKER CQ] Relatório: " + urlRelatorioFinal);
+        if (motivoRejeicao != null && !motivoRejeicao.isEmpty()) {
+            System.out.println("[WORKER CQ] Motivo Rejeição: " + motivoRejeicao);
+        }
 
         // Preparar metadados do arquivo
         Map<String, Object> metadados = new HashMap<>();
@@ -37,8 +52,12 @@ public class ArquivarDocumentacaoHandler implements JobHandler {
         metadados.put("modelo", modelo);
         metadados.put("idOrdemProducao", idOrdemProducao);
         metadados.put("decisaoFinal", decisaoFinal);
+        if (motivoRejeicao != null && !motivoRejeicao.isEmpty()) {
+            metadados.put("motivoRejeicao", motivoRejeicao);
+        }
         metadados.put("urlRelatorio", urlRelatorioFinal);
         metadados.put("processInstanceId", job.getProcessInstanceKey());
+        metadados.put("timestampArquivo", System.currentTimeMillis());
 
         // Incluir informações de revisão se existirem
         if (inputVariables.containsKey("comentarioRevisaoSupervisor")) {
@@ -62,6 +81,7 @@ public class ArquivarDocumentacaoHandler implements JobHandler {
         outputVariables.put("arquivoDocumentacaoId", arquivoId);
         outputVariables.put("timestampArquivo", System.currentTimeMillis());
         outputVariables.put("statusArquivo", "ARQUIVADO");
+        outputVariables.put("decisaoFinalString", decisaoFinal); // Para uso no End Event se necessário
 
         // Completar o job
         client.newCompleteCommand(job.getKey())
@@ -69,8 +89,7 @@ public class ArquivarDocumentacaoHandler implements JobHandler {
                 .send()
                 .join();
 
-        System.out.println("[WORKER CQ] Documentação arquivada com sucesso!");
-        System.out.println("[WORKER CQ] Arquivo ID: " + arquivoId);
-        System.out.println("[WORKER CQ] ========================================\n");
+        System.out.println("[WORKER CQ] Job 'service_arquivo_doc' completado!");
+        System.out.println("[WORKER CQ] Arquivo ID: " + arquivoId + "\n");
     }
 }
