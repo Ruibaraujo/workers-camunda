@@ -30,13 +30,29 @@ public class GerarRelatorioQualidadeHandler implements JobHandler {
         final String resultadoEMC = (String) inputVariables.getOrDefault("resultadoEMC", "N/A");
 
         // Ler decisão final da DMN
-        final String decisaoFinal = (String) inputVariables.getOrDefault("decisaoFinal", "PENDENTE");
+        // A DMN retorna um Map com os outputs, não uma String direta
+        String decisaoFinal = "PENDENTE";
+        String motivoRejeicao = null;
+
+        Object decisaoObj = inputVariables.get("decisaoFinal");
+        if (decisaoObj instanceof Map) {
+            @SuppressWarnings("unchecked")
+            Map<String, Object> decisaoMap = (Map<String, Object>) decisaoObj;
+            decisaoFinal = (String) decisaoMap.getOrDefault("decisaoFinal", "PENDENTE");
+            motivoRejeicao = (String) decisaoMap.get("motivoRejeicao");
+        } else if (decisaoObj instanceof String) {
+            // Caso a variável já seja String diretamente (fallback)
+            decisaoFinal = (String) decisaoObj;
+        }
 
         System.out.println("\n[WORKER CQ] Gerando relatório final de qualidade...");
         System.out.println("[WORKER CQ] Job Key: " + job.getKey());
         System.out.println("[WORKER CQ] Process Instance Key: " + job.getProcessInstanceKey());
         System.out.println("[WORKER CQ] Número de Série: " + numeroSerie);
         System.out.println("[WORKER CQ] Decisão Final: " + decisaoFinal);
+        if (motivoRejeicao != null) {
+            System.out.println("[WORKER CQ] Motivo Rejeição: " + motivoRejeicao);
+        }
 
         // Consolidar dados dos testes para o relatório
         Map<String, Object> dadosTestes = new HashMap<>();
@@ -45,6 +61,11 @@ public class GerarRelatorioQualidadeHandler implements JobHandler {
         dadosTestes.put("resultadoSeguranca", resultadoSeguranca);
         dadosTestes.put("resultadoBurnIn", resultadoBurnIn);
         dadosTestes.put("resultadoEMC", resultadoEMC);
+
+        // Adicionar motivo de rejeição se existir
+        if (motivoRejeicao != null && !motivoRejeicao.isEmpty()) {
+            dadosTestes.put("motivoRejeicao", motivoRejeicao);
+        }
 
         // Adicionar medições técnicas se disponíveis
         if (inputVariables.containsKey("medicaoThd")) {
@@ -71,6 +92,11 @@ public class GerarRelatorioQualidadeHandler implements JobHandler {
         outputVariables.put("url_relatorio_final", urlRelatorioFinal);
         outputVariables.put("timestampRelatorio", System.currentTimeMillis());
         outputVariables.put("statusRelatorio", "GERADO");
+        // Adicionar decisaoFinal como String para uso nos gateways
+        outputVariables.put("decisaoFinalString", decisaoFinal);
+        if (motivoRejeicao != null) {
+            outputVariables.put("motivoRejeicao", motivoRejeicao);
+        }
 
         // Completar o job
         client.newCompleteCommand(job.getKey())
